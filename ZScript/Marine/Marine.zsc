@@ -2,6 +2,9 @@
 //Make marines fire at dangerous objects near their target like explosive barrels.
 //Make their aim affected by sector fog from them to the target. And also by sector light levels.
 //Make family guy death animation.
+//MAYDO: Make marines run up to actors they are following like players and vehicles if they are too far.
+
+//BUG: URGENT: Standing (order) marine struck by tank = FUN (stack) overflow!!!
 
 Class SM_Marine : KAI_Humanoid
 {
@@ -573,7 +576,7 @@ Class SM_Marine : KAI_Humanoid
 			If (DistCheck)
 			{
 				//We're too close to the follow target but are set to stand around instead of doing the movement associated with the OnWander() virtual we're called from.
-				//But only do this if we're idling. To prevent infinite recursion if the virtual is being called SM_Chase().
+				//But only do this if we're idling. To prevent infinite recursion if the virtual is being called in SM_Chase().
 				If (Standby && MarineState == MARINE_IDLING)
 				{
 					If (KAI_DebugPrintMessages) Console.Printf ("I am too close to the player to be following them but I'm set to just stay in that case, so i'll do that.");
@@ -2073,7 +2076,8 @@ Class SM_Marine : KAI_Humanoid
 							Stimmy.PrintPickupMessage (HealTarget.CheckLocalView(), Stimmy.PickupMessage());
 							Stimmy.PlayPickupSound (HealTarget);
 							HealTarget.Player.BonusCount = 6; //Screen flash.
-							Spawn ("SM_MarineHealAllyIcon",HealTarget.Pos.PlusZ(Height),ALLOW_REPLACE);
+							Let Icon = Level.SpawnVisualThinker ("SM_HealAllyIcon");
+							If (Icon) Icon.Pos = HealTarget.Pos.PlusZ (Height);
 						}
 					}
 					//HealTarget.GiveInventory ("SM_MarineStimpack",1);
@@ -2082,7 +2086,8 @@ Class SM_Marine : KAI_Humanoid
 				{
 					HealTarget.GiveBody (10,HealTarget.SpawnHealth());
 					HealTarget.A_StartSound ("misc/i_pkup",34859,CHANF_OVERLAP,1.0,ATTN_STATIC);
-					Spawn ("SM_MarineHealAllyIcon",HealTarget.Pos.PlusZ(Height),ALLOW_REPLACE);
+					Let Icon = Level.SpawnVisualThinker ("SM_HealAllyIcon");
+					If (Icon) Icon.Pos = HealTarget.Pos.PlusZ (Height);
 				}
 				SayVoiceLine(VOICE_NONE,KAIHandler.GetNPCVoice(User_Voice),"Heal",0.35,0.85,CHAN_SPEECH);
 				HealTarget = Null;

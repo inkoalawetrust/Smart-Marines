@@ -326,7 +326,6 @@ Extend Class SM_Marine
 			RetreatPos = GetHazardOriginPos (HazardToAvoid);
 			RetreatLoops = Int(GetHazardDistance(HazardToAvoid) / RetreatDist);
 			RetreatLoops = Clamp (RetreatLoops,0,32); //Prevent ridiculously high values.
-			console.printf ("calculated %d retreat loops to run, decimal is %.2f",retreatloops,(GetHazardDistance(HazardToAvoid) / RetreatDist));
 			
 			//Run a bit further for shrapnel.
 			Bool IsGrenade, HasShrapnel;
@@ -868,7 +867,7 @@ Extend Class SM_Marine
 	
 	//Marines use lines in front of them.
 	//IDEA: Make the marine detect doors or platforms in front of him, then if it's switch activated, search for nearby switches he can go up to and use. Dynamically.
-	//IDEA: Make this account for polyobject doors and stuff?
+	//IDEA: Make this account for polyobject doors and stuff? Needs my polyobject PR to be merged.
 	Sector UseSec;
 	Bool SM_MarineUseLine (Double UseRange = 48, Bool FaceLine = False, FLineTraceData TraceData = Null)
 	{
@@ -949,6 +948,7 @@ Extend Class SM_Marine
 		If (CeilingD Is "Door" && Door(CeilingD).m_Direction != Door.DirUp)
 			Return True;
 		
+		//URGENT: TODO: IIRC we can now, so remove this comment and uncomment the code again when I get off my ass and stop being scared that Windows Explorer will explode if I try to install the latest UZDoom.
 		//HACK: We can't run this check because GZDoom confuses the Floor thinker with the synonymous math builtin.
 		//I tried making an engine side getter that does the pointer casting in C++ but ZCC doesn't like that either!
 		//Let TheFloor = (Floor)(FloorD); //HACK: GZDoom confuses floor() the math function with Floor the SectorEffect.

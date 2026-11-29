@@ -112,6 +112,7 @@ Class SM_MarineHandler : EventHandler
 			If (!Mar) //This is only null if the actor found is not actually a marine.
 				Continue;
 			
+			//URGENT: PLAYTEST: The IsDead() check seems sussy, doesn't it prevent marines from actually commenting on dead allies?
 			If (Mar.IsDead(Mar) || Mar.IsDead(Ally) || Ally == Mar)
 				Continue;
 			

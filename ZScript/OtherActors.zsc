@@ -240,6 +240,7 @@ Class SM_Bullet : KAI_BaseProjectile
 		BounceSound "VRifle/BulletRicochet";
 		KAI_BaseProjectile.Iterations 3;
 		+KAI_BaseProjectile.Deflectable;
+		+KAI_BaseProjectile.NoFriendlyFire;
 	}
 	Bool HitLiquid;
 	Actor Tracer;
@@ -418,7 +419,6 @@ Class SM_BulletSplash : Actor
 	}
 }
 
-//TODO: Increase hazard zone range, the hitscan shrapnel even just on the frag grenade comes out to a range of 512MU, not 256.
 Class SM_FragGrenade : KAI_BaseProjectile
 {
 	Default
@@ -510,7 +510,7 @@ Class SM_FragGrenade : KAI_BaseProjectile
 				Tags.Push ("Explosive");
 				Tags.Push ("Grenade");
 				If (!HEGrenade) Tags.Push ("Shrapnel"); //Also mark it as producing shrapnel.
-				HazardInfo.EmitHazard (Self,256,HazardInfo.HAZARD_ATTACK,HazLevel,0,Tags);
+				HazardInfo.EmitHazard (Self,384,HazardInfo.HAZARD_ATTACK,HazLevel,0,Tags);
 				If (Proximity && Tracer && Distance3DSquared(Tracer) <= (ExplosionRadius+Tracer.Radius)*(ExplosionRadius+Tracer.Radius))
 					Faster = True;
 			}
@@ -689,6 +689,7 @@ Class SM_HEGrenade : SM_FragGrenade
 	}
 }
 
+//TODO: MAKE THE SHADOWBLOCK EFFECT A SINGLE HITBOX INSTEAD OF DOZENS OF DIFFERENT SMOKE PARTICLES, THOSE COULD BE VISUAL THINKERS INSTEAD.
 Class SM_SmokeGrenade : KAI_BaseProjectile
 {
 	Default
@@ -942,6 +943,7 @@ Class SM_StunGrenade : SM_SmokeGrenade
 					//Ignore inanimate objects, dormant monsters, or actors that are just too far away.
 					If (IsInanimateObject(Mo) || Mo.bDormant || Target.Distance3DSquared (Mo) >= 512*512) Continue;
 					
+					//MAYDO: Replace this with a generic "stun" type.
 					If (!Mo.Player)
 						Mo.TriggerPainChance ('Flashbang', False);
 					Else If (Random (0,255) < 32) //Don't spam the pain sound and shit for players.
@@ -1252,33 +1254,30 @@ Class SM_MarineStimpack : Stimpack
 	}
 }
 
-//TODO: Turn this into a ZSprite one day, along with stuff like any squad icons and the order text icons.
-Class SM_MarineHealAllyIcon : Actor
+Class SM_HealAllyIcon : VisualThinker
 {
-	Default {Scale 0.25;}
 	Override Void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
+		Texture = TexMan.CheckForTexture("MAROH0",TexMan.Type_Sprite);
 		Vel.Z = 2;
+		Scale.X = Scale.Y *= 0.25;
 	}
-	
+
 	Override Void Tick()
 	{
-		If (IsFrozen())
-			Return;
+		Super.Tick();
 		
-		SetXYZ (Vec3Offset (Vel.X,Vel.Y,Vel.Z));
-		Vel.Z *= 0.98;
-		A_FadeOut ();
-	}
-	States
-	{
-		Spawn:
-			MARO H -1;
-			Stop;
+		If (!IsFrozen())
+		{
+			Vel.Z *= 0.98;
+			Alpha -= 0.1;
+			If (Alpha <= 0.0) Destroy();
+		}
 	}
 }
 
+//MAYDO: Turn this into a VisualThinker, gonna be at least a little involved with the conditionally different text graphics.
 Class SM_OrderText : Actor
 {
 	Default {Scale 0.25;}

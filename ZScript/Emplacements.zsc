@@ -112,13 +112,6 @@ Class SM_MGTurret : KAI_Emplacement
 		ARG_OPERATOR = 2, //Find the first KAI_Humanoid or player in radius and have them enter the turret. For spawning actors immediately on a turret.
 	}
 	
-	Bool IsMapCreated; //KLUDGE: There's no built-in way to check if something is map spawned, console spawned, or spawned by another actor until I PR it.
-	Override Bool ShouldSpawn()
-	{
-		IsMapCreated = True; //So we need to add a bespoke flag for that, to handle setting default arguments for console-spawned turrets or whatever.
-		Return Super.ShouldSpawn();
-	}
-	
 	Override Void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
@@ -133,7 +126,7 @@ Class SM_MGTurret : KAI_Emplacement
 		AddNPCMorph ("SM_Marine_BlueArmor","SM_MGTurretMarine");
 		AddNPCMorph ("SM_GigaMarine","SM_MGTurretMarine");
 		
-		If (!IsMapCreated)
+		If ((SpawnFlags & MTF_CONSOLETHING))
 		{
 			Args[ARG_AMMO] = -1;
 			Args[ARG_IDLETIME] = 700;
@@ -838,8 +831,8 @@ Class SM_MGMorphWeapon : Weapon
 	
 	Static Class <Actor> Get50CalRound()
 	{
-		String I_NEED_MORE_BULLET = "MVP_50CalBullet";
-		If (KAI_BaseProjectile.CheckActorExists('MVP_50CalBullet'))
+		String I_NEED_MORE_BULLET = "MVP_LargeRifleBullet";
+		If (KAI_BaseProjectile.CheckActorExists('MVP_LargeRifleBullet'))
 			Return I_NEED_MORE_BULLET;
 		Return "SM_50CalBullet";
 	}
@@ -1057,36 +1050,32 @@ Class SM_50CalBullet : KAI_BaseProjectile
 		+Ripper;
 		+KAI_BaseProjectile.RipOnce;
 		+KAI_BaseProjectile.Deflectable;
+		+KAI_BaseProjectile.NoFriendlyFire;
 	}
+	Bool HitLiquid;
+	Mixin SM_SplashFunctions;
 	
 	Override Int SpecialMissileHit (Actor Victim)
 	{
 		If (Super.SpecialMissileHit(Victim) == 1) Return 1;
-		If (Victim.bSolid && !Victim.bShootable) Return 1; //Don't stop at decorations that normally block projectiles.
+		//If (Victim.bSolid && !Victim.bShootable) Return 1; //Don't stop at decorations that normally block projectiles.
 		
 		bExtremeDeath = (Victim.SpawnHealth() <= 200); //Obliterate any weak enemy.
-		
-		//Always deflect off of actors with god mode.
-		If ((HasGodMode(Victim) || IsIndestructible(Victim) && !IsInanimateObject(Victim)))
-		{
-			DoDeflection (Victim,FRandom(0.4,0.6),FRandom (1.,0.7),(10,-10,10,-10));
-			If (Victim Is "KAI_Actor") KAI_Actor(Victim).OnProjectileDeflect(Self,Null,Null,Null,(0,0,0,0));
-			Else A_StartSound (BounceSound,flags:CHANF_OVERLAP,1,0.9);
-			Return MHIT_PASS;
-		}
-		
-		//Generic NPCs and players that don't bleed with over 2000 health are treat as vehicle-like.
-		If (!(Victim Is "KAI_Actor") && Victim.bNoBlood && !IsIndestructible (Victim) && Victim.SpawnHealth() >= 2000
-		&& Random(0,255) < 192)
-		{
-			DoDeflection (Victim,FRandom(0.5,0.7),FRandom (1.,0.85),(6,-6,6,-6));
-			A_StartSound (BounceSound,flags:CHANF_OVERLAP,1,0.9);
-			Return MHIT_PASS;
-		}
 		
 		//Stop penetrating if the target has a lot of health.
 		bRipper = (Victim.SpawnHealth() >= 500);
 		Return -1;
+	}
+	
+	Void Do50BMGSplash (Int LiquidType, Bool UpsideDown = False)
+	{
+		If (LiquidType == LIQUID_NONE) Return;
+		HitLiquid = True;
+		Actor Splash = SpawnLiquidSplash (LiquidType,volume:0.4,1.0);
+		
+		Double Size = FRandom (0.3,0.7);
+		Splash.Scale.X = Splash.Scale.Y = (UpsideDown ? -Size : Size);
+		Splash.bXFlip = Random (False,True);
 	}
 	
 	States
@@ -1102,7 +1091,15 @@ Class SM_50CalBullet : KAI_BaseProjectile
 			TNT1 A 1
 			{
 				A_StopSound (CHAN_BODY);
-				A_StartSound ("Turret/Impact");
+				//The floor was hit.
+				If (Pos.Z <= FloorZ)
+					Do50BMGSplash(CheckLiquid(FloorPic));
+				//The ceiling was hit.
+				Else If (Pos.Z + Height >= CeilingZ)
+					Do50BMGSplash(CheckLiquid(CeilingPic),True);
+				
+				If (HitLiquid) Destroy(); //Splash was spawned, so just delete yourself.
+				Else A_StartSound ("Vehicle/APC/MGImpact");
 			}
 			Stop;
 		XDeath: //Bullet hit a bleeding actor.
