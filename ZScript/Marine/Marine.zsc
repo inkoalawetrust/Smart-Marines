@@ -4,8 +4,6 @@
 //Make family guy death animation.
 //MAYDO: Make marines run up to actors they are following like players and vehicles if they are too far.
 
-//BUG: URGENT: Standing (order) marine struck by tank = FUN (stack) overflow!!!
-
 Class SM_Marine : KAI_Humanoid
 {
 	Default
@@ -610,7 +608,8 @@ Class SM_Marine : KAI_Humanoid
 			}
 		}*/
 		
-		If (CurrentOrder == ORDER_STAY)
+		//That HazardToAvoid check wasn't there when I first wrote this, which triggered a stack overflow of Spawn stay->Idle to run away->Wait we need to stay go back to Spawn-> repeat.
+		If (CurrentOrder == ORDER_STAY && !HazardToAvoid)
 		{
 			SetStateLabel ("Spawn");
 			Return False;
@@ -660,11 +659,10 @@ Class SM_Marine : KAI_Humanoid
 		RunAwayTypes HazardAvoidType = SM_ShouldRunFromHazard (HazardToAvoid);
 		If (HazardAvoidType == RUN_WALK)
 		{
-			KAI_MoveAway (Null,anglelimit:20,TargPos:GetHazardOriginPos(HazardToAvoid));
+			KAI_MoveAway (Null,anglelimit:20,TargPos:GetHazardOriginPos(HazardToAvoid),flags:KMT_DROPOFFMOBJ);
 			Return False;
 		}
 		
-		If (!FindInventory ("SM_DropoffToken") || bOnMobj) bDropoff = bOnMobj; //Allow the marine to walk up around really tall actors like trucks. But not do shit like walk of cliffs.
 		//Decide to help a pal out.
 		If (!HealDelay && !HealTarget)
 		{
@@ -679,7 +677,7 @@ Class SM_Marine : KAI_Humanoid
 		
 		If (HealTarget) //We have someone to heal, so go do that instead of wandering or following a player.
 		{
-			KAI_MoveTowards (HealTarget.Pos, 0.5, 20, 0, 0);
+			KAI_MoveTowards (HealTarget.Pos, 0.5, 20, 0, KMT_DROPOFFMOBJ);
 			//Actor is back to full-ish health by the time we got there or dead.
 			If (SM_GetMaxHealth (HealTarget) - 7 < HealTarget.Health || IsDead(HealTarget))
 				HealTarget = Null;
@@ -698,7 +696,7 @@ Class SM_Marine : KAI_Humanoid
 			If (!TargetTurret) TargetTurret = KAI_Emplacement(FindEmplacements(512));
 			Else
 			{
-				KAI_MoveTowards (TargetTurret.Pos,anglelimit:20);
+				KAI_MoveTowards (TargetTurret.Pos,anglelimit:20,flags:KMT_DROPOFFMOBJ);
 				//We're in range to try using the turret we're heading to.
 				If (TargetTurret && Distance3DSquared(TargetTurret) <= MeleeRange*MeleeRange)
 				{
@@ -748,7 +746,7 @@ Class SM_Marine : KAI_Humanoid
 					}
 					If (FollowTarget)
 					{
-						KAI_MoveTowards (FollowPos,anglelimit:20);
+						KAI_MoveTowards (FollowPos,anglelimit:20,flags:KMT_DROPOFFMOBJ);
 						Return False;
 					}
 				}
@@ -1162,7 +1160,7 @@ Class SM_Marine : KAI_Humanoid
 				Double NormalSpeed = Speed;
 				If (HealTarget || CurrentOrder == ORDER_FOLLOW) //Run to heal someone, or if following someone.
 					Tics = 2;
-				KAI_Wander(8,768,anglelimit:20); //See the OnWander() override.
+				KAI_Wander(8,768,anglelimit:20,flags:KMT_DROPOFFMOBJ); //See the OnWander() override.
 				Speed = NormalSpeed;
 				
 				KAI_Look (LOF_NOJUMP,0,MaxTargetRange,MARINE_HEARDIST,MARINE_FOV,extraflags:KAIL_CHASETARGET);
@@ -1476,7 +1474,7 @@ Class SM_Marine : KAI_Humanoid
 					}
 					
 				}
-				SM_RunAway (Target,192);
+				SM_RunAway (Target,192,flags:KMT_DROPOFFMOBJ);
 				Speed = RealSpeed;
 			}
 			TNT1 A 0
@@ -1901,7 +1899,7 @@ Class SM_Marine : KAI_Humanoid
 					A_SetSpeed (Speed*2.5); //The marine is just slightly faster than the stock players' walking speed.
 				Else
 					A_SetSpeed (Speed*3);
-				KAI_MoveTowards (PuntVictim.Pos,0.25,25);
+				KAI_MoveTowards (PuntVictim.Pos,0.25,25,flags:KMT_DROPOFFMOBJ);
 				A_SetSpeed (OldSpeed);
 				If (Distance2D(PuntVictim) <= (MeleeRange/2)+PuntVictim.Radius)
 					Return FindState ("Melee.Kick",True); //Now we can punt it.
@@ -2139,7 +2137,6 @@ Class SM_Marine : KAI_Humanoid
 			MARA G 1
 			{
 				bNoGravity = Default.bNoGravity;
-				GiveInventory ("SM_DropoffToken",1); //HACK: Zandronum Moment
 			}
 			TNT1 A 0 {WorldOffset = (0,0,0);}
 			TNT1 A 0 A_JumpIf (MarineState & MARINE_IDLING,"Idle");
@@ -2236,7 +2233,7 @@ Class SM_Marine : KAI_Humanoid
 		Jump.Running:
 			MARI AABBCCDDAABBCCDDAABBCCDD 2 //Move back.
 			{
-				KAI_MoveTowards (PreJumpPos, 0.5, 0); 
+				KAI_MoveTowards (PreJumpPos, 0.5, 0, flags:KMT_DROPOFFMOBJ); 
 				If (!CheckMove (Vec2Angle(Speed,Angle))) //Something is in the way.
 				{
 					If (MarineState & MARINE_IDLING)
@@ -2260,7 +2257,7 @@ Class SM_Marine : KAI_Humanoid
 			//Begin running forward and jump.
 			MARI AAABBBCCCDDDAAABBBCCCDDD 1
 			{
-				KAI_MoveTowards ((JumpPos.XY,GetZAt (JumpPos.X,JumpPos.Y)), 0.5, 0);
+				KAI_MoveTowards ((JumpPos.XY,GetZAt (JumpPos.X,JumpPos.Y)), 0.5, 0, flags:KMT_DROPOFFMOBJ);
 				If (!CheckMove (Vec2Angle(Speed,Angle))) //Something is in the way.
 				{
 					If (MarineState & MARINE_IDLING)
@@ -2361,7 +2358,7 @@ Class SM_Marine : KAI_Humanoid
 				//Speed *= 2;
 				If (!TauntTarget)
 					Return FindState ("Taunt.Finish",True);
-				KAI_MoveTowards (TauntTarget.Pos, 0.5, 20, 0, 0);
+				KAI_MoveTowards (TauntTarget.Pos, 0.5, 20, 0, 0, flags:KMT_DROPOFFMOBJ);
 				//Speed = RealSpeed;
 				If (Distance3DSquared  (TauntTarget) <= 16*16)
 				{

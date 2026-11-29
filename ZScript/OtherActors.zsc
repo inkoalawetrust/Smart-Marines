@@ -1333,35 +1333,6 @@ Class SM_MarineErasedEffect : Actor
 }
 
 //================|Inventory token hacks|================\\
-//Used by marines after they parkour to give them NoDropoff temporarily, for a few steps. So that they don't get stuck after climbing ledges, but will also
-//not fall off cliffs like lemmings.
-Class SM_DropoffToken : Inventory
-{
-	Default {ReactionTime 16;}
-	Bool PrevDropoff;
-	Override Void AttachToOwner (Actor Other)
-	{
-		Super.AttachToOwner(Other);
-		If (Other && !Other.bDropoff)
-		{
-			PrevDropoff = Other.bDropoff;
-			Other.bDropoff = True;
-		}
-		Else
-			GoAwayAndDie();
-	}
-	Override Void DoEffect ()
-	{
-		Super.DoEffect();
-		
-		If (GetAge() >= ReactionTime)
-		{
-			If (Owner) Owner.bDropoff = PrevDropoff;
-			GoAwayAndDie();
-		}
-	}
-}
-
 //Make the marine temporarily mad if a friendly dog died near them.
 Class SM_DogRageToken : Inventory
 {

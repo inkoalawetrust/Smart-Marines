@@ -22,8 +22,6 @@ Extend Class SM_Marine
 		HealTarget = Null;
 		DodgingHomingProjectile = False;
 		
-		If (!FindInventory ("SM_DropoffToken") || bOnMobj) bDropoff = bOnMobj; //Allow the marine to walk up around really tall actors like trucks. But not do shit like walk of cliffs.
-		
 		//ZScript exports of different segments of GZDooms' native AI code. This is the stuff not needed for movement.
 		KAI_Chase_PreChecks(ChaseFlags);
 		KAI_Chase_FriendsAttackPlayerEnemies(ChaseFlags);
@@ -74,7 +72,7 @@ Extend Class SM_Marine
 					{
 						If (Random (0,255) < 192 && !IsActorPlayingSound(CHAN_SPEECH)) SayVoiceLine(VOICE_FEAR,KAIHandler.GetNPCVoice(User_Voice),volume:0.45,0.85,CHAN_SPEECH);
 						If (!RetreatState)
-							KAI_MoveAway (Target,detourfactor:0.5,TurnRadius,ChaseFlags,KMT_CHASEGOAL|KMT_ZIGZAG);
+							KAI_MoveAway (Target,detourfactor:0.5,TurnRadius,ChaseFlags,KMT_CHASEGOAL|KMT_ZIGZAG|KMT_DROPOFFMOBJ);
 						Else
 							SetStateLabel (RetreatState);
 						MovedAlready = True;
@@ -103,7 +101,7 @@ Extend Class SM_Marine
 			If (!TooCrammed && (bAvoidMelee || Level.Info.Flags3 & LEVEL3_AVOIDMELEE) && NearestEnemy)
 			{
 				If (!RetreatState)
-					KAI_MoveAway (Target,detourfactor:0.5,TurnRadius,ChaseFlags,KMT_CHASEGOAL|KMT_ZIGZAG);
+					KAI_MoveAway (Target,detourfactor:0.5,TurnRadius,ChaseFlags,KMT_CHASEGOAL|KMT_ZIGZAG|KMT_DROPOFFMOBJ);
 				Else
 					SetStateLabel (RetreatState);
 				
@@ -228,12 +226,12 @@ Extend Class SM_Marine
 					&& CheckSpaceSize (256,64,1) == -1 ))
 					{
 						SM_RevertSpriteRotation();
-						KAI_MoveTowards (MovePos, 0.5, TurnRadius, ChaseFlags, KMT_CHASEGOAL|DoZigZag|NoStockUse);
+						KAI_MoveTowards (MovePos, 0.5, TurnRadius, ChaseFlags, KMT_CHASEGOAL|DoZigZag|NoStockUse|KMT_DROPOFFMOBJ);
 					}
 					//TODO: MAKE THIS NOT BE SO BROKEN, LIKE SPIRALLING OFF WHILE BACKING AWAY, REUSE THE DRONE CODE FOR THAT.
 					Else //Back off if too close to the ranged target.
 					{
-						KAI_MoveAway (Target,detourfactor:0.5,TurnRadius,ChaseFlags,KMT_CHASEGOAL|KMT_ZIGZAG);
+						KAI_MoveAway (Target,detourfactor:0.5,TurnRadius,ChaseFlags,KMT_CHASEGOAL|KMT_ZIGZAG|KMT_DROPOFFMOBJ);
 						SpriteRotation = -180;
 					}
 					Speed = RealSpeed;
@@ -995,7 +993,6 @@ Extend Class SM_Marine
 			}
 		}
 		
-		If (!FindInventory ("SM_DropoffToken") || bOnMobj) bDropoff = bOnMobj; //Allow the marine to walk up around really tall actors like trucks. But not do shit like walk of cliffs.
 		//We're running away, but we do have a turret to head to, so run towards it to use it instead.
 		If (TargetTurret)
 		{
@@ -1008,7 +1005,7 @@ Extend Class SM_Marine
 			Double RealSpeed = Speed;
 			If (Crouching)
 				Speed *= 0.7;
-			KAI_MoveTowards(TargetTurret.Pos,0.5,TurnRadius,ChaseFlags);
+			KAI_MoveTowards(TargetTurret.Pos,0.5,TurnRadius,ChaseFlags,KMT_DROPOFFMOBJ);
 			Speed = RealSpeed;
 			Return;
 		}
@@ -1309,9 +1306,9 @@ Extend Class SM_Marine
 				GrenChance += 32;
 			
 			If (UseStun)
-				GrenChance += SM_AttackByQuantity (Against,256,False,ABQ_Smokescreen);
-			Else If (UseSmoke)
 				GrenChance += SM_AttackByQuantity (Against,256,False,ABQ_Stunner);
+			Else If (UseSmoke)
+				GrenChance += SM_AttackByQuantity (Against,256,False,ABQ_Smokescreen);
 		}
 		
 		If (GrenChance >= Threshold) //Decide if you should throw an HE or frag grenade.
@@ -1858,7 +1855,6 @@ Extend Class SM_Marine
 		{
 			bNoFriction = Default.bNoFriction;
 			A_Stop(); //Stop moving.
-			GiveInventory ("SM_DropoffToken",1); //HACK: Zandronum Moment
 			If (DodgeAttack) //We were firing while we were dodging, so specify that we're no longer MARINE_FIRING.
 				SM_SetMarineState (0,MARINE_FIRING);
 			If (MarineState & MARINE_IDLING) //We were bing chilling, go back to that.
