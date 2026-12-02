@@ -133,8 +133,8 @@ Extend Class SM_Marine
 				//BUG: Probably prevents marines from climbing at all when running to cover.
 				(!KAI_Math.IsEmptyVector3 (NearbyCoverPos) || Level.Vec3Diff (Pos,NearbyCoverPos).Length() > Radius*1.2))
 				{
-					If (KAI_HandleClimbing(ClimbPos,JumpPos,"Climb","Jump.Up",1.1,1.75))
-						MovedAlready = True;
+					If (!Crouching && !SM_IsRestricted (RESTRICT_CLIMBING))
+						[MovedAlready,ClimbPos,JumpPos] = KAI_HandleClimbing ("Climb","Jump.Up",1.1,1.75);
 				}
 				
 				If (!Crouching && !SM_IsRestricted (RESTRICT_CLIMBING) && SM_HandleClimbDown(Height*1.75)) //Handle jumping down any ledges that you can still climb up to if you want.
@@ -896,7 +896,7 @@ Extend Class SM_Marine
 		//spawn ("kai_debugpoint",(GetLinePos(UseLine),0));
 			If (FaceLine) Angle = VectorAngle(-UseLine.Delta.X,-UseLine.Delta.Y) - 90;
 			UseSec = GetLiftOrDoorSector(UseLine);//UseLine.BackSector;
-			If (KAI_DebugPrintMessages)console.printf ("a marine ran his custom line use function, his angle is %.2f",angle);
+			If (KAI_DebugPrintMessages) Console.Printf ("Marine %p at %.2f %.2f %.2fran his custom line use function, his angle is %.2f", Self, Pos, Angle);
 			Return True;
 		}
 		
@@ -946,13 +946,9 @@ Extend Class SM_Marine
 		If (CeilingD Is "Door" && Door(CeilingD).m_Direction != Door.DirUp)
 			Return True;
 		
-		//URGENT: TODO: IIRC we can now, so remove this comment and uncomment the code again when I get off my ass and stop being scared that Windows Explorer will explode if I try to install the latest UZDoom.
-		//HACK: We can't run this check because GZDoom confuses the Floor thinker with the synonymous math builtin.
-		//I tried making an engine side getter that does the pointer casting in C++ but ZCC doesn't like that either!
-		//Let TheFloor = (Floor)(FloorD); //HACK: GZDoom confuses floor() the math function with Floor the SectorEffect.
-		//Sector has a stationary generic floor mover.
-		//If (FloorD Is "Floor" && TheFloor.m_Direction == Ceiling.DirWait)
-		//	Return True;
+		//Sector has a currently stationary generic floor mover.
+		If (FloorD Is "Floor" && Floor(FloorD).m_Direction == Ceiling.DirWait)
+			Return True;
 		
 		//Ditto but ceiling.
 		If (CeilingD Is "Ceiling" && Ceiling(CeilingD).GetDirection() == Ceiling.DirWait)
@@ -970,8 +966,12 @@ Extend Class SM_Marine
 			If (!SM_IsRestricted (RESTRICT_CROUCHING)) Crouching = KAI_HandleCrouching (Default.Height,MARINE_CROUCHHEIGHT); //Handle crouching, duh.
 			
 			//Handle climbing
-			If (!Crouching && !SM_IsRestricted (RESTRICT_CLIMBING) && KAI_HandleClimbing (ClimbPos,JumpPos,"Climb","Jump.Up",1.1,1.75))
-				Return;
+			If (!Crouching && !SM_IsRestricted (RESTRICT_CLIMBING))
+			{
+				Bool Climbed;
+				[Climbed,ClimbPos,JumpPos] = KAI_HandleClimbing ("Climb","Jump.Up",1.1,1.75);
+				If (Climbed) Return;
+			}
 			
 			If (!Crouching && !SM_IsRestricted (RESTRICT_CLIMBING) && SM_HandleClimbDown(Height*1.75)) //Handle jumping down any ledges that you can still climb up to if you want.
 				Return;
@@ -1850,7 +1850,15 @@ Extend Class SM_Marine
 		}
 		
 		bNoGravity = Default.bNoGravity; //We're checking for a landing? Then we shouldn't be floating.
-		If (!SM_IsRestricted (RESTRICT_CLIMBING)) KAI_HandleClimbing(ClimbPos,Null,"Climb",Null,1.1,1.75);
+		
+		//Grab any ledges incidentally in front of us.
+		If (!SM_IsRestricted (RESTRICT_CLIMBING))
+		{
+			Bool BTrash;
+			Vector3 Trash;
+			[BTrash,ClimbPos,Trash] = KAI_HandleClimbing ("Climb",Null,1.1,1.75);
+		}
+		
 		If (bOnMobj || Pos.Z <= GetZAt () || Pos.Z <= FloorZ) //The eagle has landed.
 		{
 			bNoFriction = Default.bNoFriction;

@@ -3,6 +3,12 @@
 //Make their aim affected by sector fog from them to the target. And also by sector light levels.
 //Make family guy death animation.
 //MAYDO: Make marines run up to actors they are following like players and vehicles if they are too far.
+//TODO: Cleanup frame indices by replacing them with FRAME_# enums.
+
+//BUG:
+//When set to patrol around, the marine enters his walk state where he holds his rifle on his hip and moves waaay faster than he shoudl. I am actually in hell!
+/*Marines can't climb over thin walls and walk across them, instead treating it like they are still blocked by the wall even when on top of it.
+Pretty sure this is because I had to regress KAI_HandleClimbing() to use vector returns. Since they didn't do that before!*/
 
 Class SM_Marine : KAI_Humanoid
 {
@@ -625,8 +631,12 @@ Class SM_Marine : KAI_Humanoid
 		
 		If (!SM_IsRestricted (RESTRICT_CROUCHING)) Crouching = KAI_HandleCrouching (Default.Height,MARINE_CROUCHHEIGHT);
 		
-		If (!Crouching && !SM_IsRestricted (RESTRICT_CLIMBING) && KAI_HandleClimbing(ClimbPos,JumpPos,"Climb","Jump.Up",1.1,1.75))
-			Return False;
+		If (!Crouching && !SM_IsRestricted (RESTRICT_CLIMBING))
+		{
+			Bool Climbed;
+			[Climbed,ClimbPos,JumpPos] = KAI_HandleClimbing ("Climb","Jump.Up",1.1,1.75);
+			If (Climbed) Return False;
+		}
 		
 		If (!Crouching && !SM_IsRestricted (RESTRICT_CLIMBING) && SM_HandleClimbDown(Height*1.75)) //Handle jumping down any ledges that you can still climb up to if you want.
 			Return False;
@@ -741,7 +751,7 @@ Class SM_Marine : KAI_Humanoid
 					If (IsDead (FollowTarget))
 					{
 						FollowTarget = Null;
-						If (!bFriendly || FollowTarget.Player) SetNPCOrder (ORDER_WANDER);
+						If (!bFriendly || FollowTarget || FollowTarget.Player) SetNPCOrder (ORDER_WANDER);
 						Else SetNPCOrder (ORDER_FOLLOW); //Friendly marines just begin following their player.
 					}
 					If (FollowTarget)
@@ -2120,6 +2130,7 @@ Class SM_Marine : KAI_Humanoid
 			TNT1 A 0 {InteractWaits++;}
 			Goto Interact+1;
 		Climb:
+			#### # 1; //HACK: WAIT FOR A TICK FOR KAI_HANDLECLIMBING() TO RETURN AND SET CLIMBPOS.
 			MARA F 6 Fast Slow //Stop the marines momentum and turn on no gravity, to allow him to ledge grab when jumping, or if the sector below him begins moving down.
 			{
 				SetOrigin ((ClimbPos.XY,Pos.Z),True);
@@ -2219,6 +2230,7 @@ Class SM_Marine : KAI_Humanoid
 			MARA H 1 SM_JumpLoop();
 			Wait;
 		Jump.Up: //Used when the marine needs to jump to reach a ledge just out of reach.
+			#### # 1; //HACK: WAIT FOR A TICK FOR KAI_HANDLECLIMBING() TO RETURN AND SET JUMPPOS.
 			MARA H 1
 			{
 				Crouching = False;
