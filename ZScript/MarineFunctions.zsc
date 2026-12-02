@@ -134,7 +134,11 @@ Extend Class SM_Marine
 				(!KAI_Math.IsEmptyVector3 (NearbyCoverPos) || Level.Vec3Diff (Pos,NearbyCoverPos).Length() > Radius*1.2))
 				{
 					If (!Crouching && !SM_IsRestricted (RESTRICT_CLIMBING))
-						[MovedAlready,ClimbPos,JumpPos] = KAI_HandleClimbing ("Climb","Jump.Up",1.1,1.75);
+					{
+						Bool Climbing;
+						[Climbing,ClimbPos,JumpPos] = KAI_HandleClimbing ("Climb","Jump.Up",1.1,1.75);
+						If (Climbing) MovedAlready = True;
+					}
 				}
 				
 				If (!Crouching && !SM_IsRestricted (RESTRICT_CLIMBING) && SM_HandleClimbDown(Height*1.75)) //Handle jumping down any ledges that you can still climb up to if you want.

@@ -6,9 +6,11 @@
 //TODO: Cleanup frame indices by replacing them with FRAME_# enums.
 
 //BUG:
-//When set to patrol around, the marine enters his walk state where he holds his rifle on his hip and moves waaay faster than he shoudl. I am actually in hell!
 /*Marines can't climb over thin walls and walk across them, instead treating it like they are still blocked by the wall even when on top of it.
-Pretty sure this is because I had to regress KAI_HandleClimbing() to use vector returns. Since they didn't do that before!*/
+Pretty sure this is because I had to regress KAI_HandleClimbing() to use vector returns. Since they didn't do that before!
+We need to fix this using bDropoff being temporarily turned on if not already. In order to make sure it doesn't break any other code having already turned on
+that flag to the marine. Use a behavior for that, that is given after every climb. This would also be a good excuse to figure out how to use those now that they
+have *FINALLY* made it into UZDoom.*/
 
 Class SM_Marine : KAI_Humanoid
 {
