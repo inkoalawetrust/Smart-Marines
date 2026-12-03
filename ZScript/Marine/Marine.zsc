@@ -1389,17 +1389,17 @@ Class SM_Marine : KAI_Humanoid
 					{
 						Default:
 							Break;
-						Case 9: //J
-							Frame = !Reversing ? 16 : 18; //Q or S
+						Case FRAME_J: //J
+							Frame = !Reversing ? FRAME_Q : FRAME_S; //Q or S
 							Break;
-						Case 10: //K
-							Frame = 17; //R
+						Case FRAME_K: //K
+							Frame = FRAME_R; //R
 							Break;
-						Case 11: //L
-							Frame = !Reversing ? 18 : 16; //S or Q
+						Case FRAME_L: //L
+							Frame = !Reversing ? FRAME_S : FRAME_Q; //S or Q
 							Break;
-						Case 12: //M
-							Frame = 17; //R
+						Case FRAME_M: //M
+							Frame = FRAME_R; //R
 							Break;
 					}
 				}
@@ -1416,22 +1416,22 @@ Class SM_Marine : KAI_Humanoid
 						{
 							Default:
 								Break;
-							Case 9: //J
-								Frame = !Reversing ? 0 : 3; //A or D
+							Case FRAME_J: //J
+								Frame = !Reversing ? FRAME_A : FRAME_D; //A or D
 								Break;
-							Case 10: //K
-								Frame = !Reversing ? 1 : 2; //B or C
+							Case FRAME_K: //K
+								Frame = !Reversing ? FRAME_B : FRAME_C; //B or C
 								Break;
-							Case 11: //L
-								Frame = !Reversing ? 2 : 1; //C or B
+							Case FRAME_L: //L
+								Frame = !Reversing ? FRAME_C : FRAME_B; //C or B
 								Break;
-							Case 12: //M
-								Frame = !Reversing ? 3 : 0; //D or A
+							Case FRAME_M: //M
+								Frame = !Reversing ? FRAME_D : FRAME_A; //D or A
 								Break;
 						}
 					}
 					Else
-						Frame = 0; //Sit still, no movement animation when sitting behind cover.
+						Frame = FRAME_A; //Sit still, no movement animation when sitting behind cover.
 				}
 				
 				//Don't look for cover when running to a turret.
@@ -1524,13 +1524,13 @@ Class SM_Marine : KAI_Humanoid
 				If (Health <= SpawnHealth()/4)
 				{
 					Sprite = GetSpriteIndex ('MARA');
-					Frame = 16; //Q
+					Frame = FRAME_Q; //Q
 				}
 			}
 			MARF A 2 //Wait until you can actually aim properly at the enemy.
 			{
 				SM_RunFromHazards();
-				Frame = SM_UpdateElevation (13, 21, 17, 14, 23, 18, 7); //Standing up: N, V, R : Kneeling down: O, X, S : Lying down: H
+				Frame = SM_UpdateElevation (FRAME_N, FRAME_V, FRAME_R, FRAME_O, FRAME_X, FRAME_S, FRAME_H); //Standing up: N, V, R : Kneeling down: O, X, S : Lying down: H
 				If (++AimTimer >= GameTicRate * 3) //https://www.youtube.com/watch?v=VX5gXHcbJAk
 					Return FindState ("Fire.End",True);
 				If (Target && CheckFOV(Target,160/2) && AimingAheadOfTarget())
@@ -1544,7 +1544,7 @@ Class SM_Marine : KAI_Humanoid
 				If (SM_RunFromHazards()) //Handle abruptly running away from hazards when firing.
 					SM_EndFiring();
 				SM_UpdateHeight();
-				Frame = SM_UpdateElevation (13, 21, 17, 14, 23, 18, 7); //Standing up: N, V, R : Kneeling down: O, X, S : Lying down: H
+				Frame = SM_UpdateElevation (FRAME_N, FRAME_V, FRAME_R, FRAME_O, FRAME_X, FRAME_S, FRAME_H); //Standing up: N, V, R : Kneeling down: O, X, S : Lying down: H
 				If (Crouching)
 					Sprite = GetSpriteIndex ('MARC');
 				If (AttackType == FIRE_FULLAUTO)
@@ -1560,7 +1560,7 @@ Class SM_Marine : KAI_Humanoid
 			MARF E 3 Light ("MarineMuzzleFlash")
 			{
 				SM_UpdateHeight();
-				Frame = SM_UpdateElevation (15, 22, 19, 16, 24, 20, 8); //Standing up: P, W, T : Kneeling down: Q, Y, U : Lying down: I
+				Frame = SM_UpdateElevation (FRAME_P, FRAME_W, FRAME_T, FRAME_Q, FRAME_Y, FRAME_U, FRAME_I); //Standing up: P, W, T : Kneeling down: Q, Y, U : Lying down: I
 				If (Crouching)
 					Sprite = GetSpriteIndex ('MARC');
 				SM_FireBullet();
@@ -1722,16 +1722,17 @@ Class SM_Marine : KAI_Humanoid
 				{
 					Switch (Frame)
 					{
+						//NOTE: Frame is zero-indexed. So the comments going "1 = frame A" sounds wrong, but I'll leave it as is to not break some shit.
 						Default:
 							Break;
 						Case 1: //Frame A
-							Frame = 13; //Frame N
+							Frame = FRAME_N; //Frame N
 							Break;
 						Case 2: //Frame B
-							Frame = 14; //Frame O
+							Frame = FRAME_O; //Frame O
 							Break;
 						Case 3: //Frame C
-							Frame = 15; //Frame P
+							Frame = FRAME_P; //Frame P
 							Break;
 					}
 				}
@@ -1741,26 +1742,26 @@ Class SM_Marine : KAI_Humanoid
 				A_SpawnItemEx ("SM_EmptyMagazine",0,-16,27,0,FRandom(-2,-5),FRandom(-1,-0.5));
 				RemovedOldMag = True;
 				If (MarineState & MARINE_KNEELING || MarineState & MARINE_INCOVER)
-					Frame = 16; //Frame Q
+					Frame = FRAME_Q; //Frame Q
 			}
 			MARA C 6 Fast Slow
 			{
 				If (MarineState & MARINE_KNEELING || MarineState & MARINE_INCOVER)
-					Frame = 15; //Frame P
+					Frame = FRAME_P; //Frame P
 			}
 			MARA B 6 Fast Slow
 			{
 				A_StartSound ("Marine/Reload",CHAN_WEAPON);
 				AmmoCount = MAGAZINE_SIZE; //Reset counter to the magazine size.
 				If (MarineState & MARINE_KNEELING || MarineState & MARINE_INCOVER)
-					Frame = 14; //Frame O
+					Frame = FRAME_O; //Frame O
 			}
 			MARA A 4 Fast Slow
 			{
 				SM_SetMarineState (0,MARINE_RELOAD); //We're done here.
 				RemovedOldMag = False;
 				If (MarineState & MARINE_KNEELING || MarineState & MARINE_INCOVER)
-					Frame = 13; //Frame N
+					Frame = FRAME_N; //Frame N
 			}
 			TNT1 A 0 A_JumpIf (MarineState & MARINE_IDLING,"Idle");
 			TNT1 A 0 //If your target is weak enough and within melee range after reloading, have a chance to decide to smack 'em.
@@ -2428,7 +2429,7 @@ Class SM_Marine : KAI_Humanoid
 				If (Crouching)
 				{
 					Sprite = GetSpriteIndex ("MARC");
-					Frame = 5;
+					Frame = FRAME_D;
 				}
 				
 				If (Random (0,1024) < 1020) A_Pain();
