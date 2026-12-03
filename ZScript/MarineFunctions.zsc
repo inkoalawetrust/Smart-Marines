@@ -2143,6 +2143,44 @@ Extend Class SM_Marine
 	}
 }
 
+//A temporary timer that turns on bDropoff before removing it after a set time.
+Class SM_DropoffTimerHack : Behavior
+{
+	Int Time;
+	Bool Applied; //We turned on bDropoff for the owner.
+	
+	//No reinitialize, since the Time variable is logically just gonna be set externally right after creating (or recreating) the behavior anyway.
+	Override Void Initialize()
+	{
+		Super.Initialize();
+		
+		If (Owner)
+		{
+			If (Owner.bDropoff) //Owner already has bDropoff when we came here.
+				Destroy();
+			
+			Owner.bDropoff = Applied = True;
+		}
+
+	}
+	
+	Override Void Tick()
+	{
+		Super.Tick ();
+		
+		If (--Time < 0)
+			Destroy();
+	}
+	
+	Override Void OnDestroy()
+	{
+		Super.OnDestroy();
+		
+		If (Applied)
+			Owner.bDropoff = False; //In case we are prematurely removed.
+	}
+}
+
 //Find the marines target in the line of fire, otherwise assume the LOF is bad.
 Class SM_FindTargetInLOF : KAI_LOFRaycast
 {

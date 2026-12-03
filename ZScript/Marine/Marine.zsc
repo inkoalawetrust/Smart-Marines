@@ -3,14 +3,6 @@
 //Make their aim affected by sector fog from them to the target. And also by sector light levels.
 //Make family guy death animation.
 //MAYDO: Make marines run up to actors they are following like players and vehicles if they are too far.
-//TODO: Cleanup frame indices by replacing them with FRAME_# enums.
-
-//BUG:
-/*Marines can't climb over thin walls and walk across them, instead treating it like they are still blocked by the wall even when on top of it.
-Pretty sure this is because I had to regress KAI_HandleClimbing() to use vector returns. Since they didn't do that before!
-We need to fix this using bDropoff being temporarily turned on if not already. In order to make sure it doesn't break any other code having already turned on
-that flag to the marine. Use a behavior for that, that is given after every climb. This would also be a good excuse to figure out how to use those now that they
-have *FINALLY* made it into UZDoom.*/
 
 Class SM_Marine : KAI_Humanoid
 {
@@ -2151,6 +2143,8 @@ Class SM_Marine : KAI_Humanoid
 			MARA G 1
 			{
 				bNoGravity = Default.bNoGravity;
+				Let ClimbTimer = AddBehavior ("SM_DropoffTimerHack");
+				If (ClimbTimer) SM_DropoffTimerHack(ClimbTimer).Time = GameTicRate; //Turn on bDropoff for some time (if it ain't on already from something else) so we can't climb over obstacles like thin sector walls.
 			}
 			TNT1 A 0 {WorldOffset = (0,0,0);}
 			TNT1 A 0 A_JumpIf (MarineState & MARINE_IDLING,"Idle");
