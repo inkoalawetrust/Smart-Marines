@@ -363,41 +363,49 @@ Class SM_Bullet : KAI_BaseProjectile
 	}
 }
 
-//So much of this is ripped from the MVP.
-Class SM_BulletCasing : Actor
+Class SM_BulletCasing : KVT_Base
 {
-	Default
+	Int SpawnTick;
+	Int SprSpread; //Spread sprite checking overhead.
+	Bool Dropped;
+	
+	Override Void PostBeginPlay()
 	{
-		Radius 4;
-		Height 8;
-		XScale 0.1;
-		YScale 0.08333; //0.1 / 1.2
-		Mass 1; //Very light, mainly so it doesn't make huge splashes on TERRAIN flats.
-		+NoBlockmap;
-		//+NoInteraction;
+		Texture = TexMan.CheckForTexture("BulletCasingParticle",TexMan.Type_Sprite);
+		Scale = (0.2,(0.2/1.2)); //TODO: Flip horz scale for variety.
+		Flags |= SPF_LOCAL_ANIM;
+		SprSpread = Random (2,8);
+		
+		KVTFlags |= KVT_GRAVITY|KVT_COLLIDER;
+		
+		Super.PostBeginPlay(); //So the raycaster can be spawned;
 	}
-	States
+	
+	Override Void Tick()
 	{
-		Spawn:
-			BUL1 DEFG Random (2,4) A_CheckFloor ("Death");
-			Loop;
-		//Stay for 4 seconds, then fade over the course of 4 seconds.
-		Death:
-			BUL1 H 0 A_StartSound ("VRifle/CasingImpact",volume:0.75,2.5);
-			BUL1 H 140;
-			BUL1 H 4 A_FadeOut (0.0142);
-			Wait;
-	}
-}
-
-Class SM_50CalCasing : SM_BulletCasing
-{
-	Default
-	{
-		Radius 6;
-		Height 10;
-		XScale 0.15;
-		YScale 0.125; //0.15 / 1.2
+		Super.Tick();
+		
+		If ((Level.TotalTime - SpawnTick) & SprSpread == 0) //Every random set of ticks, check if we should change sprites.
+		{
+			If (Vel.Length() < 2) //Casing dropped.
+			{
+				If (!Dropped)
+				{
+					Dropped = True;
+					S_StartSoundAt (Pos,"VRifle/CasingImpact",CHAN_BODY,volume:0.75,attenuation:2.5);
+					Texture = TexMan.CheckForTexture("BUL1H0",TexMan.Type_Sprite);
+				}
+				Alpha -= MVP_ParticleFade;
+				If (Alpha < 0)
+					Destroy();
+			}
+			Else //Wait no there it goes again.
+			{
+				Alpha = 1;
+				Dropped = False;
+				Texture = TexMan.CheckForTexture("BulletCasingParticle",TexMan.Type_Sprite);
+			}
+		}
 	}
 }
 

@@ -907,9 +907,6 @@ Extend Class SM_Marine
 		Return False;
 	}
 	
-	
-	//TODO: Replace this fucking shit with just accessing the sector thinker data that I exposed to ZScript in GZDoom 4.14.
-	//Gets the lift or door sector from the built in sector specials, instead of assuming the back sector is the door or lift, just in case.
 	Sector GetLiftOrDoorSector (Line TheLine)
 	{
 		Sector Back = TheLine.BackSector;
@@ -920,7 +917,7 @@ Extend Class SM_Marine
 		//Ditto, but front.
 		If (Front && Front.FloorData && (Front.FloorData Is "Elevator" || Front.FloorData Is "Plat"))
 			Return Front;
-		//Back sector has door or elevator on the floor plane.
+		//Back sector has door or elevator on the ceiling plane.
 		If (Back && Back.CeilingData && (Back.CeilingData Is "Elevator" || Back.CeilingData Is "Door"))
 			Return Back;
 		//Ditto but front.
@@ -2016,8 +2013,16 @@ Extend Class SM_Marine
 				A_Recoil (Recoil);
 				Break;
 		}
-		A_SpawnItemEx ("SM_BulletCasing",0,-6,FireHeight,FRandom (0,-1),FRandom (-4,-8),FRandom(1,5));
+		SM_SpawnCasingParticle ((0,-6,FireHeight),(FRandom (0,-1),FRandom (-4,-8),FRandom(1,5)));
 		If (!User_NoReload) AmmoCount--;
+	}
+	
+	//High quality code rips
+	Void SM_SpawnCasingParticle (Vector3 Offsets = (0,0,0), Vector3 Velocity = (0,0,0), Vector2 VTScale = (0.1,(0.1/1.2)) )
+	{
+		Velocity.XY = RotateVector(Velocity.XY,Angle);
+		Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Self,Offsets),Vel + Velocity,scale:VTScale));
+		If (VT) VT.Owner = Self; //Don't hit self.
 	}
 	
 	//End the marines' firing sequence. Used by both the Fire.End: state, and when the marine abruptly dies.

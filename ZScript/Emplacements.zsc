@@ -843,13 +843,23 @@ Class SM_MGMorphWeapon : Weapon
 			Return;
 		If (Caller.Player)
 			CaseHeight *= Caller.Player.CrouchFactor;
-		Bool Trash; Actor Casing;
+		
+		Vector3 RightVel = (FRandom (0,2.5),FRandom (4,8),FRandom(3,7));
+		Vector3 LeftVel = (FRandom (0,-2.5),FRandom (-4,-8),FRandom(3,7));
+		Vector2 CasingScale = (0.15,0.125);
+		
 		If (!RightCasing)
-			[Trash,Casing] = Caller.A_SpawnItemEx ("SM_50CalCasing",CaseXOfs,CaseYOfs,CaseHeight,FRandom (0,-2.5),FRandom (-4,-8),FRandom(3,7));
+		{;
+			LeftVel.XY = RotateVector(LeftVel.XY,Caller.Angle);
+			Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Caller,(CaseXOfs,CaseYOfs,CaseHeight)),Caller.Vel + LeftVel,scale:CasingScale));
+			If (VT) VT.Owner = Caller; //Don't hit self.
+		}
 		Else
-			[Trash,Casing] = Caller.A_SpawnItemEx ("SM_50CalCasing",CaseXOfs,CaseYOfs,CaseHeight,FRandom (0,2.5),FRandom (4,8),FRandom(3,7));
-		If (Casing)
-			Casing.Vel += Caller.Vel;
+		{
+			LeftVel.XY = RotateVector(RightVel.XY,Caller.Angle);
+			Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Caller,(CaseXOfs,CaseYOfs,CaseHeight)),Caller.Vel + RightVel,scale:CasingScale));
+			If (VT) VT.Owner = Caller; //Don't hit self.
+		}
 	}
 	
 	Action Void ShouldZoomOverlay (Int Layer)

@@ -106,9 +106,12 @@ Class SM_Rifle : Weapon
 				Double CaseZ = 38;
 				If (Player)
 					CaseZ *= Player.CrouchFactor;
-				Bool Trash; Actor Casing;
-				[Trash,Casing] = A_SpawnItemEx ("SM_BulletCasing",32,-6,CaseZ,FRandom (0,-1),FRandom (-4,-8),FRandom(1,5));
-				If (Casing) Casing.Vel += Vel;
+				
+				Vector3 CasingVel = (FRandom (0,-1),FRandom (-4,-8),FRandom(1,5));
+				CasingVel.XY = RotateVector(CasingVel.XY,Angle);
+				Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Self,(32,-6,CaseZ)),Vel + CasingVel,scale:(0.1,(0.1/1.2))));
+				If (VT) VT.Owner = Invoker.Owner; //Don't hit self.
+				
 				A_StartSound ("Marine/Fire",CHAN_WEAPON,attenuation:0.6);
 				A_GunFlash();
 			}
