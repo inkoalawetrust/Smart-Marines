@@ -2020,8 +2020,8 @@ Extend Class SM_Marine
 	//High quality code rips
 	Void SM_SpawnCasingParticle (Vector3 Offsets = (0,0,0), Vector3 Velocity = (0,0,0), Vector2 VTScale = (0.1,(0.1/1.2)) )
 	{
-		Velocity.XY = RotateVector(Velocity.XY,Angle);
-		Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Self,Offsets),Vel + Velocity,scale:VTScale));
+		Quat Q = Quat.FromAngles(Angle,0,0);
+		Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Self,Offsets,flags:KAI_Math.V3R_NOPITCH),Vel + (Q*Velocity),scale:VTScale));
 		If (VT) VT.Owner = Self; //Don't hit self.
 	}
 	

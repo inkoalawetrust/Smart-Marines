@@ -224,6 +224,7 @@ Class SM_MGTurret : KAI_Emplacement
 }
 
 //Marine on turret.
+//BUG: PLAYTEST: Seems like they at least sometimes keep firing at raised floor walls like pillars if an enemy is on the other side. Look into the LOF checking.
 Class SM_MGTurretMarine : KAI_EmplacementNPC
 {
 	Default
@@ -847,17 +848,16 @@ Class SM_MGMorphWeapon : Weapon
 		Vector3 RightVel = (FRandom (0,2.5),FRandom (4,8),FRandom(3,7));
 		Vector3 LeftVel = (FRandom (0,-2.5),FRandom (-4,-8),FRandom(3,7));
 		Vector2 CasingScale = (0.15,0.125);
+		Quat Q = Quat.FromAngles(Caller.Angle,0,0);
 		
 		If (!RightCasing)
-		{;
-			LeftVel.XY = RotateVector(LeftVel.XY,Caller.Angle);
-			Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Caller,(CaseXOfs,CaseYOfs,CaseHeight)),Caller.Vel + LeftVel,scale:CasingScale));
+		{
+			Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Caller,(CaseXOfs,CaseYOfs,CaseHeight),flags:KAI_Math.V3R_NOPITCH),Caller.Vel + (Q*LeftVel),scale:CasingScale));
 			If (VT) VT.Owner = Caller; //Don't hit self.
 		}
 		Else
 		{
-			LeftVel.XY = RotateVector(RightVel.XY,Caller.Angle);
-			Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Caller,(CaseXOfs,CaseYOfs,CaseHeight)),Caller.Vel + RightVel,scale:CasingScale));
+			Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Caller,(CaseXOfs,CaseYOfs,CaseHeight),flags:KAI_Math.V3R_NOPITCH),Caller.Vel + (Q*RightVel),scale:CasingScale));
 			If (VT) VT.Owner = Caller; //Don't hit self.
 		}
 	}
