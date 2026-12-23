@@ -45,7 +45,7 @@ Extend Class SM_Marine
 			ChaseFlags |= CHF_DONTMOVE;
 		
 		//Search for nearby cover in a 256 MU range. But only some of the time, since it's expensive.
-		If (Flags & SMC_SEARCHFORCOVER && !(ChaseFlags & CHF_DONTMOVE) && KAI_Math.IsEmptyVector3 (NearbyCoverPos)/* && Random (0,255) < 64*/)
+		If (Flags & SMC_SEARCHFORCOVER && !(ChaseFlags & CHF_DONTMOVE) && KAI_Math.IsEmptyVector3 (NearbyCoverPos) && !IsInanimateObject(Target)/* && Random (0,255) < 64*/)
 			NearbyCoverPos = SM_LocateNearbyCover (Target);
 		
 		//Check if the space the marine is in is too crammed, so they don't try to uselessly run away in crammed areas.
@@ -2021,7 +2021,7 @@ Extend Class SM_Marine
 	Void SM_SpawnCasingParticle (Vector3 Offsets = (0,0,0), Vector3 Velocity = (0,0,0), Vector2 VTScale = (0.1,(0.1/1.2)) )
 	{
 		Quat Q = Quat.FromAngles(Angle,0,0);
-		Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Self,Offsets,flags:KAI_Math.V3R_NOPITCH),Vel + (Q*Velocity),scale:VTScale));
+		Let VT = KVT_Base(VisualThinker.Spawn ("SM_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Self,Offsets,flags:KAI_Math.V3R_NOPITCH),Vel + (Q*Velocity),scale:VTScale));
 		If (VT) VT.Owner = Self; //Don't hit self.
 	}
 	

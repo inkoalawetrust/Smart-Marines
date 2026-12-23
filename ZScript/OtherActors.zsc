@@ -395,7 +395,7 @@ Class SM_BulletCasing : KVT_Base
 					S_StartSoundAt (Pos,"VRifle/CasingImpact",CHAN_BODY,volume:0.75,attenuation:2.5);
 					Texture = TexMan.CheckForTexture("BUL1H0",TexMan.Type_Sprite);
 				}
-				Alpha -= MVP_ParticleFade;
+				Alpha -= 0.0142; //Default fade value from the MVP.
 				If (Alpha < 0)
 					Destroy();
 			}

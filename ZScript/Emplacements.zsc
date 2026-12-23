@@ -852,12 +852,12 @@ Class SM_MGMorphWeapon : Weapon
 		
 		If (!RightCasing)
 		{
-			Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Caller,(CaseXOfs,CaseYOfs,CaseHeight),flags:KAI_Math.V3R_NOPITCH),Caller.Vel + (Q*LeftVel),scale:CasingScale));
+			Let VT = KVT_Base(VisualThinker.Spawn ("SM_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Caller,(CaseXOfs,CaseYOfs,CaseHeight),flags:KAI_Math.V3R_NOPITCH),Caller.Vel + (Q*LeftVel),scale:CasingScale));
 			If (VT) VT.Owner = Caller; //Don't hit self.
 		}
 		Else
 		{
-			Let VT = KVT_Base(VisualThinker.Spawn ("MVP_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Caller,(CaseXOfs,CaseYOfs,CaseHeight),flags:KAI_Math.V3R_NOPITCH),Caller.Vel + (Q*RightVel),scale:CasingScale));
+			Let VT = KVT_Base(VisualThinker.Spawn ("SM_BulletCasing",Null,KAI_Math.Vec3OffsetRelative(Caller,(CaseXOfs,CaseYOfs,CaseHeight),flags:KAI_Math.V3R_NOPITCH),Caller.Vel + (Q*RightVel),scale:CasingScale));
 			If (VT) VT.Owner = Caller; //Don't hit self.
 		}
 	}
